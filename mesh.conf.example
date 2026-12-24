@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "self": "hub",
+  "registrars": ["desk", "laptop"],
+  "report_port": 47833,
+  "paths": {
+    "orca": "",
+    "tailscale": "",
+    "pythonw": "",
+    "staging": ""
+  },
+  "members": {}
+}
