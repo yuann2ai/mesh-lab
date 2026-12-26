@@ -11,7 +11,84 @@ Orca 서버를 한 번 등록하면 지정한 PC들이 서로 원격 작업을 �
 - **등록처**는 새 서버를 추가할 권한이 있는 PC입니다. 컨트롤러 자신과 `registrars`에 지정한 PC만 해당합니다.
 - **일반 구성원**은 메쉬에 참여합니다. 새로 들어온 PC는 자동으로 등록 권한을 받지 않습니다.
 
-예를 들어 3대가 완전히 연결돼 있으면 방향별 연결은 6개입니다. 등록처 한 곳에 4번째 PC를 추가하면 그 방향을 포함해 7개가 됩니다. 나머지 5개가 추가되면 총 12개입니다. 전체 목표는 `N × (N − 1)`입니다.
+메쉬에 PC가 `N`대 있으면 전체 접속 방향은 `N × (N − 1)`개입니다. 예를 들어 3대에서 4대로 늘면 6개에서 12개가 됩니다.
+
+### 메인 PC와 새 원격 PC 중 어디서 시작하나요?
+
+**메인 PC와 새 원격 PC 어느 쪽에서든 연결 절차를 시작할 수 있습니다.** 자동 편입의 트리거는 메인 PC나 지정된 등록처의 Orca 서버 목록에 새 설치 ID가 나타나는 것입니다. 아래에서는 메인 PC를 `hub`, 기존 등록처를 `desk`, 새 원격 PC를 `studio`라고 부릅니다.
+
+- **메인 PC에서 시작**할 때는 `hub`의 **설정 → 원격 Orca 서버 → 서버 추가**에서 `studio`를 등록합니다.
+- **새 원격 PC에서 시작**할 때는 `studio`에서 페어링 링크를 발급하고, 그 링크로 `hub` 또는 `desk`에 `studio`를 등록합니다. 페어링 링크는 공유 문서나 로그에 남기지 마세요.
+
+`A → B`는 A에서 B로 원격 작업할 수 있다는 뜻입니다. **`studio → hub`만 먼저 등록하면** 새 PC에서 메인 PC로 접속할 수 있지만, 기존 등록처의 목록은 바뀌지 않습니다. 이때도 `hub` 또는 `desk`에 `studio`를 한 번 등록해야 자동 편입이 시작됩니다.
+
+```mermaid
+flowchart TD
+    Main["메인 PC hub에서 시작"] --> Add["Orca에서 서버 추가 선택"]
+    New["새 원격 PC studio에서 시작"] --> Link["studio에서 페어링 링크 발급"]
+    Add -->|"studio의 링크 입력"| Save["hub에 studio 등록"]
+    Link -->|"hub에서 사용"| Save
+    Link -->|"desk에서 사용"| Peer["desk에 studio 등록"]
+    Save -->|"직접 조회"| Check["hub가 mesh.conf와 대조"]
+    Peer -->|"설치 ID 해시 보고"| Check
+    Check -->|"기존 ID"| Skip["중복 가입 생략"]
+    Check -->|"새 ID"| Verify["등록 원본과 기기 신원 검증"]
+    Verify -->|"실패"| Wait["5분 뒤 가입 재확인"]
+    Verify -->|"통과"| Forward["hub → studio 연결 확인"]
+    Forward --> Store["명단과 남은 연결 방향 저장"]
+    Store --> Reverse["studio → hub 역방향 확인 및 연결"]
+    Store --> Others["studio ↔ 나머지 PC 양방향 확인 및 연결"]
+```
+
+`hub`는 약 30초마다 자신의 서버 목록과 등록처의 보고를 확인합니다. `desk`도 약 30초마다 설치 ID 해시 목록을 보내므로 두 주기가 엇갈리면 감지에 약 1분이 걸릴 수 있습니다. `hub`는 보고를 받은 뒤 `desk`의 실제 등록 내역을 다시 읽고 Orca 설치 ID와 Tailscale 기기 ID를 확인합니다.
+
+### 등록처에서 시작한 연결이 양방향이 되는 과정
+
+**편입이 끝나면 `hub ↔ studio`도 양방향입니다.** 아래 예시에서 점선은 감지와 확인을 위한 메시지이고 실선은 Orca 원격 접속 방향입니다. 실제 처리 순서는 PC의 접속 상태에 따라 달라집니다.
+
+```mermaid
+sequenceDiagram
+    participant D as 등록처 desk
+    participant H as 메인 PC hub
+    participant S as 새 PC studio
+    participant P as 나머지 5대
+    D->>S: 사용자가 한 번 등록
+    D-->>H: 설치 ID 해시 목록 보고
+    H-->>D: 원래 등록 내역 조회
+    D-->>H: 등록 정보 반환
+    Note over H,S: 기기 신원과 주소 확인
+    H->>S: hub → studio 연결 확보
+    Note over H: 명단과 대기 목록 저장
+    S->>H: studio → hub 역방향 확인 및 연결
+    S->>D: desk로 역방향 확인 및 연결
+    loop 나머지 PC마다
+        P->>S: 새 PC로 연결
+        S->>P: 기존 PC로 연결
+    end
+    Note over D,P: 방향별로 실제 접속과 서버 ID 검증
+```
+
+기존 7대에 1대를 추가하면 새 PC와 주고받는 방향은 **14개**입니다. `desk → studio`를 직접 등록했다면 자동으로 추가할 방향은 최대 13개입니다. 이미 연결된 방향은 다시 만들지 않습니다.
+
+### 오프라인과 재시도
+
+가입 검증에 실패하면 같은 등록처에서 발견한 같은 후보를 5분 뒤 다시 확인합니다. 가입에 성공하면 `mesh.conf`에 구성원을 저장하고, `pending.json`에 새 PC와 관련된 미완료 방향을 기록합니다.
+
+```mermaid
+flowchart TD
+    Queue["pending.json에서 미완료 방향 읽기"] --> Ready["출발 PC와 도착 PC 상태 확인"]
+    Ready -->|"둘 다 온라인"| Check["기존 연결과 서버 ID 확인"]
+    Ready -->|"오프라인"| Keep["대기 목록에 유지"]
+    Check -->|"이미 정상"| Done["완료한 방향을 목록에서 제거"]
+    Check -->|"미연결"| Connect["연결 추가 후 접속 검증"]
+    Check -->|"충돌 또는 접속 실패"| Keep
+    Connect -->|"성공"| Done
+    Connect -->|"실패"| Keep
+    Keep --> Retry["30초부터 최대 10분까지 간격을 늘려 재시도"]
+    Retry -.-> Queue
+```
+
+`hub`가 꺼져도 기존 페어링은 유지됩니다. 컨트롤러를 다시 실행하면 저장된 대기 목록을 읽어 이어서 처리합니다. 기존 PC끼리 사용자가 삭제한 연결은 자동 편입 대상에서 제외됩니다.
 
 ## 시작하기
 
