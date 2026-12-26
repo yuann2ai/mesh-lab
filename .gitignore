@@ -12,6 +12,10 @@
 .env*
 *.pem
 *.key
+*.pub
+MeshCore
+OrcaMesh
+distributed.exe
 *.pfx
 *.p12
 *.crt

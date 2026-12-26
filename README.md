@@ -1,152 +1,93 @@
 # Mesh Lab
 
-Orca 서버를 한 번 등록하면 지정한 PC들이 서로 원격 작업을 할 수 있도록 **누락된 방향의 연결만 추가**하는 도구입니다. Windows 컨트롤러와 Windows·macOS 등록용 앱, 수동 점검 CLI가 들어 있습니다.
+**메인 PC가 꺼져 있어도, 등록 권한이 있는 PC 한 대와 새 PC가 온라인이면 가입을 진행할 수 있습니다.** 두 PC에서 같은 확인 코드를 대조하고 승인하면, 각 기기가 서명된 명단을 저장하고 필요한 Orca 접속 방향을 확인합니다. 꺼져 있던 PC는 복귀한 뒤 이 기록을 받아 따라잡습니다.
+
+[단계별 그림 · HTML 원본](docs/mesh-steps.html)  ·  [설치와 운영](docs/distributed.md)  ·  [기존 중앙형 v1 안내](docs/legacy-v1.md)
+
+그림 파일을 내려받아 브라우저로 열면 가입을 시작하는 쪽, 기존 PC의 전원 상태, 승인 보류와 재개를 바꿔 볼 수 있습니다. 외부 연결 없이 동작하는 모의 화면입니다. 예시는 기존 7대와 새 PC 1대입니다.
 
 > [!IMPORTANT]
-> 자동 편입을 켜면 등록처에서 추가한 새 서버에 기존 PC들의 원격 터미널 접근 권한이 생깁니다. 모든 구성원이 서로를 신뢰할 수 있는 환경에서만 사용하세요. Tailscale에 기기가 보인다는 이유만으로 편입하지는 않습니다.
+> 가입하면 모든 구성원이 서로의 Orca 원격 터미널에서 작업할 수 있습니다. 직접 관리하는 기기만 승인하세요. 새 PC에도 Orca Mesh 2가 필요합니다. 설치 파일은 네트워크로 자동 배포되지 않습니다.
 
-## 동작 방식
+## 어디서 시작하나요?
 
-- **컨트롤러**는 등록 내역을 확인하고, 새 연결을 만들고, 양쪽의 서버 ID를 검증합니다.
-- **등록처**는 새 서버를 추가할 권한이 있는 PC입니다. 컨트롤러 자신과 `registrars`에 지정한 PC만 해당합니다.
-- **일반 구성원**은 메쉬에 참여합니다. 새로 들어온 PC는 자동으로 등록 권한을 받지 않습니다.
+| 시작하는 PC | Windows 트레이 또는 macOS 메뉴 막대에서 할 일 |
+| --- | --- |
+| 메인 PC 또는 다른 등록처 | **새 PC 초대**에서 새 PC의 Tailscale IPv4 주소를 입력합니다. |
+| 새 PC | **기존 PC에 가입 요청**에서 켜져 있는 등록처 한 대의 주소를 입력합니다. |
+| Orca에서 직접 서버를 추가한 PC | 실행 중인 앱이 새 등록 한 건을 감지하면 검토를 시작합니다. 이미 등록돼 있었거나 여러 대를 추가했다면 위 메뉴에서 상대를 고릅니다. |
 
-메쉬에 PC가 `N`대 있으면 전체 접속 방향은 `N × (N − 1)`개입니다. 예를 들어 3대에서 4대로 늘면 6개에서 12개가 됩니다.
+양쪽의 **가입 요청 검토**에서 기기 이름과 확인 코드를 대조합니다. 두 쪽이 모두 승인해야 명단이 전달됩니다. Tailscale에 보이는 기기를 일괄 등록하지 않습니다. 한 번 승인된 새 PC에는 일반 멤버 권한이 부여됩니다.
 
-### 메인 PC와 새 원격 PC 중 어디서 시작하나요?
+## 등록과 연결은 어떻게 다른가요?
 
-**메인 PC와 새 원격 PC 어느 쪽에서든 연결 절차를 시작할 수 있습니다.** 자동 편입의 트리거는 메인 PC나 지정된 등록처의 Orca 서버 목록에 새 설치 ID가 나타나는 것입니다. 아래에서는 메인 PC를 `hub`, 기존 등록처를 `desk`, 새 원격 PC를 `studio`라고 부릅니다.
-
-- **메인 PC에서 시작**할 때는 `hub`의 **설정 → 원격 Orca 서버 → 서버 추가**에서 `studio`를 등록합니다.
-- **새 원격 PC에서 시작**할 때는 `studio`에서 페어링 링크를 발급하고, 그 링크로 `hub` 또는 `desk`에 `studio`를 등록합니다. 페어링 링크는 공유 문서나 로그에 남기지 마세요.
-
-`A → B`는 A에서 B로 원격 작업할 수 있다는 뜻입니다. **`studio → hub`만 먼저 등록하면** 새 PC에서 메인 PC로 접속할 수 있지만, 기존 등록처의 목록은 바뀌지 않습니다. 이때도 `hub` 또는 `desk`에 `studio`를 한 번 등록해야 자동 편입이 시작됩니다.
+`A → B`는 A에서 B로 Orca 원격 작업이 가능하다는 뜻입니다. 양방향은 두 번의 독립적인 확인이 필요합니다. 가입 직후에는 명단에 있더라도 연결이 아직 준비 중일 수 있습니다.
 
 ```mermaid
 flowchart TD
-    Main["메인 PC hub에서 시작"] --> Add["Orca에서 서버 추가 선택"]
-    New["새 원격 PC studio에서 시작"] --> Link["studio에서 페어링 링크 발급"]
-    Add -->|"studio의 링크 입력"| Save["hub에 studio 등록"]
-    Link -->|"hub에서 사용"| Save
-    Link -->|"desk에서 사용"| Peer["desk에 studio 등록"]
-    Save -->|"직접 조회"| Check["hub가 mesh.conf와 대조"]
-    Peer -->|"설치 ID 해시 보고"| Check
-    Check -->|"기존 ID"| Skip["중복 가입 생략"]
-    Check -->|"새 ID"| Verify["등록 원본과 기기 신원 검증"]
-    Verify -->|"실패"| Wait["5분 뒤 가입 재확인"]
-    Verify -->|"통과"| Forward["hub → studio 연결 확인"]
-    Forward --> Store["명단과 남은 연결 방향 저장"]
-    Store --> Reverse["studio → hub 역방향 확인 및 연결"]
-    Store --> Others["studio ↔ 나머지 PC 양방향 확인 및 연결"]
+    Main["메인 PC에서 초대"] --> Review["상대 기기와 확인 코드 대조"]
+    Desk["다른 등록처에서 초대"] --> Review
+    New["새 PC에서 가입 요청"] --> Review
+    Saved["실행 중 Orca 서버 한 건 추가 감지"] --> Review
+    Review --> Gate{"양쪽 모두 승인했나요?"}
+    Gate -->|보류 또는 거절| Wait["기존 메쉬 명단 유지"]
+    Gate -->|승인| Sign["등록처가 가입 기록에 서명"]
+    Sign --> Save["등록처와 새 PC가 각자 mesh.conf 저장"]
+    Save --> First["등록처 → 새 PC 확인"]
+    First --> Return["새 PC → 등록처 확인"]
+    Save --> Sync["온라인 멤버 사이에 승인 기록 교환"]
+    Sync --> More["멤버별 양방향을 확인하고 누락된 방향만 연결"]
+    Sync --> Wake["오프라인 PC가 복귀하면 다시 동기화"]
+    Wake --> More
 ```
 
-`hub`는 약 30초마다 자신의 서버 목록과 등록처의 보고를 확인합니다. `desk`도 약 30초마다 설치 ID 해시 목록을 보내므로 두 주기가 엇갈리면 감지에 약 1분이 걸릴 수 있습니다. `hub`는 보고를 받은 뒤 `desk`의 실제 등록 내역을 다시 읽고 Orca 설치 ID와 Tailscale 기기 ID를 확인합니다.
+### 메인 PC가 꺼진 경우
 
-### 등록처에서 시작한 연결이 양방향이 되는 과정
-
-**편입이 끝나면 `hub ↔ studio`도 양방향입니다.** 아래 예시에서 점선은 감지와 확인을 위한 메시지이고 실선은 Orca 원격 접속 방향입니다. 실제 처리 순서는 PC의 접속 상태에 따라 달라집니다.
+예시에서 `hub`가 메인 PC, `desk`가 다른 등록처, `studio`가 새 PC입니다. 가입을 승인한 `desk`마저 꺼지더라도 `studio`가 가진 서명 기록으로 복귀한 기기가 검증할 수 있습니다.
 
 ```mermaid
 sequenceDiagram
     participant D as 등록처 desk
-    participant H as 메인 PC hub
     participant S as 새 PC studio
-    participant P as 나머지 5대
-    D->>S: 사용자가 한 번 등록
-    D-->>H: 설치 ID 해시 목록 보고
-    H-->>D: 원래 등록 내역 조회
-    D-->>H: 등록 정보 반환
-    Note over H,S: 기기 신원과 주소 확인
-    H->>S: hub → studio 연결 확보
-    Note over H: 명단과 대기 목록 저장
-    S->>H: studio → hub 역방향 확인 및 연결
-    S->>D: desk로 역방향 확인 및 연결
-    loop 나머지 PC마다
-        P->>S: 새 PC로 연결
-        S->>P: 기존 PC로 연결
+    participant H as 메인 PC hub
+    Note over D,H: hub 오프라인
+    alt 기존 등록처에서 시작
+        D->>S: 새 PC 초대
+    else 새 PC에서 시작
+        S->>D: 가입 요청
     end
-    Note over D,P: 방향별로 실제 접속과 서버 ID 검증
+    Note over D,S: 양쪽에서 같은 코드 확인 후 승인
+    S-->>D: 이 그룹 가입에 대한 기기 서명
+    D-->>S: 서명된 가입 기록과 그룹 정책
+    Note over D,S: 각자 명단을 저장
+    D->>S: Orca 접속과 설치 ID 확인
+    S->>D: 반대 방향도 확인
+    Note over S,H: hub 복귀
+    S-->>H: 가입 기록 전달
+    H-->>S: 서명과 기존 명단 대조
+    H->>S: Orca 접속 확인
+    S->>H: 반대 방향 확인
 ```
 
-기존 7대에 1대를 추가하면 새 PC와 주고받는 방향은 **14개**입니다. `desk → studio`를 직접 등록했다면 자동으로 추가할 방향은 최대 13개입니다. 이미 연결된 방향은 다시 만들지 않습니다.
+그룹 정책의 `primary`는 동기화할 때 우선 확인하는 PC입니다. 가입은 새 PC와 직접 만난 등록처가 처리합니다. 이미 승인된 기기들은 다른 멤버와도 직접 기록을 교환합니다. 권한이 없는 일반 멤버 한 대만 남은 경우에는 기존 기록을 전달할 수 있고 새 가입 승인은 등록처가 돌아올 때까지 기다립니다.
 
-### 오프라인과 재시도
+## 내 PC에 어떤 정보가 남나요?
 
-가입 검증에 실패하면 같은 등록처에서 발견한 같은 후보를 5분 뒤 다시 확인합니다. 가입에 성공하면 `mesh.conf`에 구성원을 저장하고, `pending.json`에 새 PC와 관련된 미완료 방향을 기록합니다.
+- `client.conf`에는 이 PC의 별명, Orca와 Tailscale CLI 경로, 통신 포트를 저장합니다.
+- `mesh.conf`에는 그룹 정책, 서명된 가입·차단 기록, 이 PC의 방향별 접속 확인 결과를 저장합니다. 새 기기는 승인된 기록을 검증해 자기 파일을 만듭니다.
+- `identity.key`는 이 PC의 개인키입니다. `authority.key`는 최초 등록처를 인증하는 소유자 전용 키로 별도 보관합니다. 두 파일 모두 다른 PC로 복사하거나 Git에 올리지 마세요.
+- `health.json`은 이 PC의 동기화 상태와 수치만 담습니다. Orca 페어링 링크와 개인 경로는 명단에 포함하지 않습니다.
 
-```mermaid
-flowchart TD
-    Queue["pending.json에서 미완료 방향 읽기"] --> Ready["출발 PC와 도착 PC 상태 확인"]
-    Ready -->|"둘 다 온라인"| Check["기존 연결과 서버 ID 확인"]
-    Ready -->|"오프라인"| Keep["대기 목록에 유지"]
-    Check -->|"이미 정상"| Done["완료한 방향을 목록에서 제거"]
-    Check -->|"미연결"| Connect["연결 추가 후 접속 검증"]
-    Check -->|"충돌 또는 접속 실패"| Keep
-    Connect -->|"성공"| Done
-    Connect -->|"실패"| Keep
-    Keep --> Retry["30초부터 최대 10분까지 간격을 늘려 재시도"]
-    Retry -.-> Queue
+메쉬는 `N × (N − 1)`방향입니다. 기존 7대에 1대를 더하면 기존 42방향에 14방향을 확인해 총 56방향이 됩니다. 앱 메뉴의 송신과 수신은 **현재 PC 기준**입니다.
+
+## 빌드와 검증
+
+[운영 안내](docs/distributed.md)에 Windows x64와 macOS 빌드, 최초 그룹 생성, 일반 PC 추가, 백업 및 차단 절차가 있습니다. v1 컨트롤러와 v2를 동시에 실행하지 마세요.
+
+```sh
+go test ./distributed
+go vet ./distributed
+python -B -m unittest -q test_config test_mesh desktop.test_desktop
 ```
 
-`hub`가 꺼져도 기존 페어링은 유지됩니다. 컨트롤러를 다시 실행하면 저장된 대기 목록을 읽어 이어서 처리합니다. 기존 PC끼리 사용자가 삭제한 연결은 자동 편입 대상에서 제외됩니다.
-
-## 시작하기
-
-1. 각 PC에 Orca와 Tailscale을 설치하고 로그인합니다. Orca 터미널에서 `orca`를 실행할 수 있어야 합니다. 각 PC에 로컬 작업공간을 최소 하나 열어 둡니다.
-2. Windows 컨트롤러에서 다른 초기 PC를 각각 한 번씩 Orca의 **설정 → 원격 Orca 서버 → 서버 추가**에 등록합니다. Tailscale IPv4 주소를 사용합니다. 이름은 짧은 영문 소문자, 숫자, 하이픈, 밑줄로 정합니다.
-3. 컨트롤러에서 Python 3.9 이상과 `tailscale` CLI가 실행되는지 확인합니다. 저장소 루트의 PowerShell에서 다음 명령으로 개인 설정을 만듭니다. 기존 설정이 있는 경우 [설정 이전](docs/configuration.md#기존-설정-이전)을 먼저 확인하세요.
-
-```powershell
-$folder = Join-Path $HOME ".orca-mesh"
-$conf = Join-Path $folder "mesh.conf"
-if (!(Test-Path -LiteralPath $folder)) {
-    New-Item -ItemType Directory -Path $folder | Out-Null
-}
-if (!(Test-Path -LiteralPath $conf)) {
-    Copy-Item -LiteralPath ".\mesh.conf.example" -Destination $conf
-}
-```
-
-4. `mesh.conf`를 UTF-8 JSON으로 편집합니다. [예시 파일](mesh.conf.example)의 `hub`는 컨트롤러 이름, `desk`와 `laptop`은 실제 Orca에 저장한 이름으로 바꿉니다. 새 환경에서 `members`는 비워 둡니다.
-5. 설정 확인과 연결 점검을 먼저 실행합니다. 두 번째 명령은 임시 터미널을 사용하지만 연결을 추가하지 않습니다. 누락된 방향이 있으면 종료 코드 2가 정상입니다.
-
-```powershell
-python -B mesh.py --check-config
-python -B mesh.py --add desk laptop
-```
-
-6. 대상과 권한을 확인한 후 적용합니다. 처음 확인한 기기의 Orca 설치 ID와 Tailscale 기기 ID를 로컬 설정에 저장합니다. 다음 점검에서는 저장한 ID와 대조합니다.
-
-```powershell
-python -B mesh.py --add desk laptop --apply
-python -B mesh.py
-```
-
-### 수동 점검과 자동 편입
-
-| 작업 | 실행 방법 |
-|---|---|
-| 설정 문법만 검사 | `python -B mesh.py --check-config` |
-| 등록된 모든 방향의 실제 접속 확인 | `python -B mesh.py` |
-| 기존 명단의 누락된 연결 복구 | `python -B mesh.py --apply` |
-| 한 번만 새 구성원 추가 | 컨트롤러에 먼저 등록한 뒤 `python -B mesh.py --add studio --apply` |
-| Windows에서 대화형 실행 | `OrcaMesh.cmd` 더블클릭 |
-| 로그인 후 자동 편입 | [데스크톱 앱 설치 및 운영](docs/desktop.md) |
-
-수동 복구는 의도적으로 제거한 연결까지 다시 만들 수 있습니다. 변경 없이 점검하려면 `--apply`를 생략합니다. 종료 코드 0은 성공, 1은 실행 오류, 2는 미완료입니다.
-
-## 설정과 개인정보
-
-[설정 항목 및 이전 방법](docs/configuration.md)에서 파일 위치, 사용자 경로, 등록처, 포트, 기기 ID를 설명합니다. 실제 `mesh.conf` 및 PC별 `desktop.conf`는 개인 파일입니다. Git에는 가상 이름이 들어 있는 `mesh.conf.example`만 넣습니다. 실행 파일, 로그, 발급된 링크, 실제 패키지, 기기 명단은 공개하지 마세요.
-
-## 테스트
-
-```powershell
-python -B -m unittest -v test_config test_mesh desktop.test_desktop
-```
-
-테스트는 임시 설정과 가짜 CLI, 루프백 통신을 사용합니다. 실제 기기를 페어링하거나 시작 항목을 설치하지 않습니다. Windows PowerShell이 없는 환경에서는 Windows 전용 검사를 건너뜁니다.
-
-- [구성 파일과 마이그레이션](docs/configuration.md)
-- [데스크톱 앱 설치·점검·중지](docs/desktop.md)
-- [Orca CLI 공식 문서](https://orca.dev/docs/cli/reference) · [원격 서버 연결](https://orca.dev/docs/remote-servers)
+Go 테스트는 메모리 안의 가상 기기와 실제 TLS 연결을 사용합니다. 실제 Orca 등록을 바꾸지 않고 가입 양쪽의 승인, 단일 등록처, 오프라인 복귀, 중복과 위조 기록, 철회 후 재동기화, 수동 삭제한 연결을 확인합니다.

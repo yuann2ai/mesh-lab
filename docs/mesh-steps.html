@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Orca Mesh · 한 대에서 여덟 대까지</title>
+<style>
+*{box-sizing:border-box}
+body{--ink:var(--foreground,#162536);--paper:var(--background,#ffffff);--sub:var(--muted-foreground,#526273);--tint:var(--muted,#f0f4f7);--panel:var(--card,#fff);--line:var(--border,#d8e0e6);--green:var(--chart-2,#00836c);--blue:var(--chart-1,#315ccc);--gold:var(--chart-4,#ba6711);--warn:var(--destructive,#b13a31);--round:var(--radius,12px);margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 var(--font-sans,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif);word-break:keep-all;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+@media(prefers-color-scheme:dark){body{--paper:var(--background,#10161c);--ink:var(--foreground,#e8f0f7);--sub:var(--muted-foreground,#a0b0bd);--panel:var(--card,#1b242e);--line:var(--border,#344353);--tint:var(--muted,#202b36);--green:var(--chart-2,#36cead);--blue:var(--chart-1,#87a9ff);--gold:var(--chart-4,#ffc274);--warn:var(--destructive,#ff928a)}}
+[hidden]{display:none!important}
+h1,h2,p,figure,fieldset,legend{margin:0;padding:0}button{background:none;color:var(--ink);font:inherit;font-weight:600;font-size:13px;line-height:1.35;cursor:pointer;border:1px solid transparent;border-radius:var(--round);padding:8px 12px;transition:background-color .12s ease,color .12s ease}
+button:hover:not(:disabled){background:var(--accent,#e5edff);color:var(--accent-foreground,#1b437a)}button:focus-visible,summary:focus-visible{outline:2px solid var(--ring,#5477e7);outline-offset:2px}button:disabled{cursor:default;opacity:.45}
+.top,.flex,.nav,.metrics,.heading,.legend,.actions,.metric,.cluster{display:flex;align-items:center}
+.top,.nav,.heading{justify-content:space-between;gap:10px}
+.top{margin-bottom:12px}.top .flex{gap:9px;flex-wrap:wrap}.tag{font-size:11px;font-weight:700;padding:4px 8px;letter-spacing:.02em;border-radius:6px;background:color-mix(in srgb,var(--blue) 10%,var(--paper));color:color-mix(in srgb,var(--blue) 70%,var(--ink))}
+h1{font-size:19px;line-height:1.35;letter-spacing:-.04em;font-weight:750}.top small{font-size:12px;color:var(--sub)}.filters{display:grid;grid-template-columns:1.33fr 1fr;gap:16px;margin-bottom:15px}
+fieldset{min-width:0;border:0}legend{font-weight:600;font-size:12px;color:var(--sub);margin:0 0 5px 2px}.cluster{gap:3px;background:var(--tint);padding:3px;border-radius:var(--round)}.cluster button{font-size:12px;padding:7px 4px;flex:auto;color:var(--sub);border-radius:max(5px,calc(var(--round) - 3px));white-space:nowrap}
+.cluster [aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #00000010;border:1px solid var(--line)}
+.rail{display:flex;gap:5px;margin:0 0 15px;justify-content:space-between}.rail button{font-size:11.5px;color:var(--sub);font-weight:500;flex:1;min-width:0;position:relative;border-radius:5px;padding:6px 0 3px;border:none;white-space:nowrap}
+.rail button:before{display:block;content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:var(--line);border-radius:3px}
+.rail button.past:before{background:color-mix(in srgb,var(--green) 60%,var(--line))}.rail button[aria-current=step]{font-weight:750;color:var(--ink)}.rail button[aria-current=step]:before{background:var(--green)}.rail button span{font-weight:600;font-family:var(--font-mono,monospace);font-size:10px;margin-right:3px}
+.heading{justify-content:flex-start;gap:9px}.num{font-size:12px;line-height:1.5;white-space:nowrap;font-weight:700;letter-spacing:.01em;color:color-mix(in srgb,var(--green) 73%,var(--ink));font-family:var(--font-mono,monospace)}
+h2{font-weight:700;font-size:18px;letter-spacing:-.04em;line-height:1.4}.summary{font-size:13.5px;line-height:1.65;margin:6px 0 10px;color:var(--sub);min-height:3.3em;letter-spacing:-.012em}
+.scene{position:relative;padding:16px;background:radial-gradient(circle at 50% 10%,color-mix(in srgb,var(--blue) 6%,transparent),transparent 55%),color-mix(in srgb,var(--tint) 52%,var(--paper));border:1px solid var(--line);border-radius:var(--round)}
+.scene svg{display:block;width:100%;height:auto;max-height:360px;overflow:visible;font-family:inherit}
+.scene svg text{fill:var(--ink);text-anchor:middle;letter-spacing:-.015em}
+.scene svg .dim{fill:var(--sub)}.scene svg .label{font-weight:700}
+.scene svg .node.offline rect.body{fill:color-mix(in srgb,var(--tint) 63%,var(--paper));stroke-dasharray:4 4;stroke:color-mix(in srgb,var(--sub) 34%,var(--line))}
+.scene svg .node.offline text{fill:var(--sub)}
+.scene svg .edgeName{font-weight:700}.scene svg .node .body{fill:var(--panel);stroke:var(--line)}
+.scene svg .node.focus .body,.scene svg .node.trust .body,.scene svg .node.blocked .body{stroke:color-mix(in srgb,var(--tone) 78%,var(--line));fill:color-mix(in srgb,var(--tone) 6%,var(--panel))}
+.legend{justify-content:center;gap:12px 18px;flex-wrap:wrap;line-height:1.4;font-size:11.5px;color:var(--sub);margin:9px 0 0}
+.legend span{white-space:nowrap;display:flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:20px;height:0;border-top:2px solid var(--green)}.legend .signal{border-top:2px dashed var(--blue)}.legend .wait{border-top:2px dotted var(--gold)}.legend .older{border-top:1px solid var(--sub)}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 13px}
+.metric{padding-left:12px;gap:3px;align-items:baseline;justify-content:center;flex-wrap:wrap;column-gap:9px;border-left:1px solid var(--line)}
+.metric:first-child{border:0;padding-left:0}.metric .k{color:var(--sub);font-size:12px}.metric b{font-size:19px;line-height:1.15;letter-spacing:-.02em;font-weight:750}.metric b small{letter-spacing:0;font-size:12px;color:var(--sub);font-weight:500}
+.actions{gap:6px;flex-shrink:0}.nav{border-top:1px solid var(--line);padding:12px 0 0;gap:8px}.minor{font-size:12px;color:var(--sub);border:0;padding:6px 8px}.back{border-color:var(--line)}
+.next{background:var(--primary,#152e41);color:var(--primary-foreground,#fff);min-width:105px}.next:hover:not(:disabled){background:var(--accent,#245171);color:var(--accent-foreground,#fff)}
+.hint{color:var(--sub);font-size:12px;line-height:1.55}
+details{margin-top:11px;padding-top:10px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px;line-height:1.7}summary{cursor:pointer;width:fit-content;color:var(--sub);font-weight:600}details p{margin:7px 0}details strong{color:var(--ink)}
+@media(max-width:625px){.filters{grid-template-columns:1fr;gap:7px;margin-bottom:11px}.filters fieldset{display:grid;grid-template-columns:80px 1fr;align-items:center}.filters legend{float:left;width:80px;margin:0}h1{font-size:17px}h2{font-size:16px}.tag{font-size:10px}.top small{display:none}.top{margin-bottom:10px}.cluster button{padding:6px 3px}.rail{gap:3px;margin-bottom:12px}.rail button{font-size:11px}.rail button span{display:none}.metric{padding:0;display:flex;flex-direction:column;align-items:center}.metric .k{font-size:11px}.nav button{padding:8px 10px;font-size:12px}.hint{font-size:11.5px}.legend{column-gap:10px}.summary{font-size:13px;min-height:0}.scene{padding:16px}.actions{gap:5px}.nav{flex-wrap:wrap}.num{font-size:11px}.next{min-width:88px}}
+@media(max-width:430px){.filters fieldset{grid-template-columns:65px 1fr}.filters legend{width:65px;font-size:11px}.cluster button{font-size:11px}.top .flex{gap:6px}h1{font-size:16.5px}.rail button{padding-top:7px}.rail button span{display:inline;font-size:11px}.rail button em{display:none}.metric .k{font-size:11px}.legend{font-size:10.5px}.legend i{width:14px}.nav .hint{display:none}.nav .actions{margin-left:auto}.heading{gap:7px}.scene svg{max-height:none}.nav button.minor{padding:7px 0}}.rail em{font-style:normal}
+</style></head><body>
+<main>
+ <div class="top"><div class="flex"><span class="tag">설계안</span><h1>새 PC 한 대가 메쉬에 합류하는 과정</h1></div><small>기존 7대 + 새 PC 1대</small></div>
+ <div class="filters">
+ <fieldset><legend>기존 7대</legend><div class="cluster" id="modes"><button data-mode="one">DESK만 켬</button><button data-mode="down">HUB만 끔</button><button data-mode="all">모두 켬</button></div></fieldset>
+ <fieldset><legend>시작 위치</legend><div class="cluster" id="origins"><button data-origin="new">새 PC가 요청</button><button data-origin="old">기존 PC 초대</button></div></fieldset>
+ </div>
+ <nav class="rail" aria-label="단계 선택"></nav>
+ <div aria-live="polite" aria-atomic="true"><div class="heading"><span id="num" class="num"></span><h2></h2></div><p class="summary"></p></div>
+ <figure class="scene"><div id="picture"></div><figcaption class="legend"></figcaption></figure>
+ <div class="metrics"></div>
+ <div class="nav"><div id="context"></div><div class="actions"><button id="prev" class="back">← 이전</button><button id="next" class="next">다음 단계 →</button></div></div>
+ <details><summary>그림의 전제와 중앙형 버전의 차이</summary>
+ <p><strong>기존 중앙형 버전</strong>에서는 HUB가 자동 편입을 처리합니다. HUB가 꺼지면 기존 연결은 남고, 가입 처리는 다시 켜질 때까지 기다립니다.</p>
+ <p><strong>이 설계안</strong>에서는 예시용 PC 7대가 미리 가입 처리 권한을 받았다고 가정합니다. 새 PC에는 가입 기능이 필요하고, 빈 명단으로 시작할 수 있습니다. 새 PC에서 기존 Orca 서버를 추가하는 것만으로 가입되지는 않습니다.</p>
+ <p><strong>가입 승인과 접속 검증</strong>을 구분합니다. 승인된 PC만 변경 내역을 받고, 새 구성원에게 다른 PC를 승인할 권한이 자동으로 생기지는 않습니다. 권한을 확인할 수 없거나 기존 해제 기록과 충돌하면 처리를 보류합니다.</p>
+ <p><strong>가입 기록 반영</strong>은 새 PC의 가입 사실을 확인해 명단에 저장한 PC 수입니다. <strong>새 연결 검증</strong>은 새 PC와 기존 7대 사이에서 접속이 확인된 방향 수입니다.</p><p><strong>복귀한 PC</strong>는 변경 기록을 보유한 PC에 닿아야 동기화할 수 있습니다. 승인 기록을 가진 두 대가 모두 꺼졌다면 그중 한 대가 돌아올 때까지 기다립니다.</p>
+ <p>PC A~E는 나머지 기존 PC를 가리킵니다. 그림은 가상 상태로만 동작하며 실제 PC에 연결하거나 설정을 변경하지 않습니다.</p>
+ </details>
+</main><script>
+
+function plan(mode='one',origin='new',hold=false){
+ const alone=mode==='one', all=mode==='all', incoming=origin==='new',lead=all?'HUB':'DESK',other=all?'DESK':'HUB';
+ const shadow=all?'기본 담당':(alone?'유일한 등록처':'임시 담당');
+ const cohort=['A','B','C','D','E'],base=[lead,...(alone?[]:cohort),...(all?[other]:[])];
+ const sc=alone?'DESK만 켬':all?'모두 켬':'HUB만 끔';
+ let stage=[];
+ const put=(short,title,desc,kind,known=[],connected=[],on=base,oneway=false)=>{
+   const qty=2*connected.length+(oneway?1:0);
+   const learned=known.length?known.length+1:0;
+   stage.push({short,title,desc,kind,known,connected,on,oneway,qty,learned,
+     lead,other,mode,origin,hold,shadow,sc,waiting:learned?14-qty:null,
+     id:stage.length+1,cohort});
+ };
+ const opening=alone?'HUB 등 6대가 꺼져 있어 DESK가 가입 처리를 맡습니다.':all?'기존 7대가 모두 켜져 있어 HUB가 가입을 처리합니다.':'HUB가 꺼져 있어 권한이 있는 DESK가 가입을 처리합니다.';
+ put(incoming?'요청':'초대',incoming?'새 PC가 '+lead+'에 가입을 요청합니다':lead+'에서 새 PC를 초대합니다',
+   opening+(incoming?' 새 PC에는 아직 구성원 명단이 없습니다.':' 새 PC가 초대를 수락해도 아직 원격 접속 권한은 없습니다.'),'request');
+ put('승인',hold?'승인할 수 없어 여기서 멈춥니다':'가입 권한과 새 기기의 신원을 확인합니다',
+  hold?'등록 권한이나 기기 신원을 확인할 수 없습니다. 기존 명단은 그대로 두고, 새 PC에 명단과 원격 접속 권한을 주지 않습니다.':
+  lead+'의 등록 권한과 새 PC의 신원을 확인하고 소유자의 승인을 받습니다. 네트워크에서 서로 보이는 것만으로는 가입할 수 없습니다.',hold?'hold':'approval');
+ put('명단',(all?'HUB와':'DESK와')+' 새 PC가 8대 명단을 저장합니다',
+    '새 PC는 승인된 명단으로 자기 mesh.conf를 만듭니다. 다른 PC의 경로나 인증 정보는 복사하지 않습니다. 아직 실제 연결은 0개입니다.','roster',[lead]);
+ put('정방향',lead+'에서 새 PC로 먼저 접속합니다',
+   'Orca에서 '+lead+' → 새 PC 방향의 접속과 서버 ID를 확인합니다. 반대 방향은 다음 단계에서 따로 확인합니다.','forward',[lead],[],base,true);
+ put('역방향','새 PC에서도 '+lead+'로 접속합니다',
+   '새 PC → '+lead+' 방향까지 확인해 첫 양방향 연결이 완성됩니다. '+(alone?'꺼진 6대와의 12개 방향은 대기합니다.':'나머지 6대와의 12개 방향은 다음 단계에서 확인합니다.'),'return',[lead],[lead]);
+ if(alone){
+  put('1대 복귀','PC A가 돌아와 가입 기록을 받습니다',
+    'PC A는 DESK나 새 PC에서 가입 기록을 받아 검증합니다. 새 PC와 양쪽으로 연결하면 2개 방향이 더해집니다.','wake',[lead,'A'],[lead,'A'],[lead,'A']);
+ } else {
+  put('공유','온라인인 기존 PC가 가입 기록을 확인합니다',
+    (all?'HUB와':'DESK와')+' 새 PC가 가진 승인 기록을 나머지 온라인 PC가 검증합니다. 같은 기기 ID는 한 번만 반영하고 이미 해제한 권한은 복원하지 않습니다.','sync',base,[lead]);
+ }
+ if(!all){
+  put(alone?'4대 복귀':'5대 연결',alone?'PC B부터 E까지 차례로 돌아옵니다':'온라인인 5대와 양방향으로 연결합니다',
+    '각 PC가 승인 기록을 확인한 뒤 새 PC와 빠진 방향만 연결합니다. 현재 12개 방향이 확인됐고, 꺼진 HUB와의 2개 방향만 남습니다.','others',[lead,...cohort],[lead,...cohort],[lead,...cohort]);
+ }else{
+  put('나머지 연결','나머지 6대와 양방향으로 연결합니다',
+    'DESK와 PC A부터 E까지 새 PC와 서로 접속할 수 있는지 확인합니다. 기존에 유효한 연결은 그대로 두고 빠진 방향만 추가합니다.','others',[lead,...cohort,other],[lead,...cohort,other],[lead,...cohort,other]);
+ }
+ const allOld=['DESK','HUB',...cohort];
+ put(all?'완료':'HUB 복귀',all?'8대의 메쉬가 완성됩니다':'HUB가 돌아와 마지막 두 방향을 연결합니다',
+   (all?'새 PC와 기존 7대가 서로 원격 작업을 할 수 있습니다.':'HUB는 같은 가입 기록을 재사용하고 새 PC와 양쪽으로 연결합니다.')+' 기존 42개와 신규 14개를 합치면 총 56개 방향입니다.','done',allOld,allOld,allOld);
+ return stage;
+}
+function picture(q,narrow=false,full=false){
+ const w=narrow?416:720, h=full?(narrow?328:302):(narrow?276:254);
+ const mid=w/2,ty=narrow?78:65,by=narrow?225:214,tw=narrow?108:156,th=narrow?88:83,bw=narrow?74:110,bh=narrow?78:68;
+ const centers={DESK:narrow?59:88,new:mid,HUB:w-(narrow?59:88)};
+ const tone={info:'var(--blue)',ok:'var(--green)',pending:'var(--gold)',default:'var(--sub)',bad:'var(--warn)'};
+ let parts=[],links=[],boxes=[],ink=[];
+ const key='s'+q.id+(full?'f':'p')+(narrow?'m':'d');
+ const mark=(style)=>`<marker id="${key+style}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 2.2 5Z" fill="${tone[style]}"/></marker>`;
+ const text=(x,y,s,fs=14,cl='',color='')=>`<text x="${x}" y="${y}" font-size="${fs}" class="${cl}" ${color?`style="fill:${color}"`:''}>${s}</text>`;
+ const line=(x,y,X,Y,kind,back=false,stroke=2.15,arrow=true)=>{
+  const m=`url(#${key+kind})`;
+  return `<path d="M${x} ${y} L${X} ${Y}" stroke="${tone[kind]}" stroke-width="${stroke}" fill="none" stroke-linecap="round" ${kind==='info'?'stroke-dasharray="6 5"':kind==='pending'?'stroke-dasharray="2 6" opacity=".79"':''} ${arrow?`marker-end="${m}"`:''} ${back?`marker-start="${m}"`:''}/>`;
+ };
+ const icon=(laptop,x,y,cl,size=22)=>`<g transform="translate(${x} ${y}) scale(${size/24})" fill="none" stroke="${cl}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round">${laptop?'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 17 1 20H23L21 17Z"/>':'<rect x="2" y="3" width="20" height="14" rx="2.5"/><path d="M9 21h6M12 17v4"/>'}</g>`;
+ const name=n=>n==='new'?'새 PC':n.length===1?'PC '+n:n;
+ const node=(n,x,y,small=false)=>{
+   const fresh=n==='new',lead=n===q.lead,online=fresh||q.on.includes(n),isDone=fresh?q.qty>=2:q.connected.includes(n),knows=fresh?q.learned:q.known.includes(n);
+   const blocked=q.kind==='hold'&&(fresh||lead);
+   const type=blocked?'blocked':!online?'offline':isDone?'trust':(lead||fresh||knows)?'focus':'normal';
+   const color=blocked?tone.bad:isDone?tone.ok:lead||fresh||knows?tone.info:tone.default;
+   const ww=small?bw:tw,hh=small?bh:th;
+   let label='';
+   if(!online)label='오프라인';
+   else if(blocked)label='가입 보류';
+   else if(fresh) label=({request:q.origin==='new'?'요청 보냄':'초대 수신',approval:'승인됨',roster:'8대 명단 저장',forward:'접속 수신',return:'1대와 연결',wake:'2대와 연결',sync:'명단 공유 중',others:(q.qty/2)+'대와 연결',done:'7대와 연결'})[q.kind];
+   else if(isDone)label='양방향';
+   else if(lead)label=({request:q.origin==='new'?'요청 수신':'초대 보냄',approval:'승인 확인',roster:'명단 전달',forward:'접속 성공'})[q.kind]||'처리 중';
+   else if(knows)label='명단 반영';
+   else label='온라인';
+   const style=`--tone:${color}`;
+   const g=[`<g class="node ${type}" style="${style}" transform="translate(${x} ${y})">`,`<rect class="body" x="${-ww/2}" y="${-hh/2}" width="${ww}" height="${hh}" rx="${small?12:14}" stroke-width="${type==='focus'||type==='trust'?1.7:1.3}"/>`];
+   if(small&&narrow){
+    g.push(icon(false,-9,-31,color,18),text(0,4,name(n),15,'label'),text(0,25,label,12.5,'dim'));
+   }else if(small){
+    g.push(icon(false,-30,-21,color,20),text(13,-5,name(n),15,'label'),text(0,18,label,13,'dim'));
+   }else{
+    if(narrow){
+      g.push(icon(fresh,-11,-36,color,22),text(0,5,name(n),17,'label'),text(0,27,label,13.4,'dim'));
+    }else{
+      g.push(icon(fresh,-49,-24,color,26),text(15,-5,name(n),19,'label'),text(0,22,label,14,'dim'));
+    }
+   }
+   if(online)g.push(`<circle cx="${ww/2-12}" cy="${-hh/2+12}" r="${small?3:3.6}" fill="${isDone?tone.ok:blocked?tone.bad:color}"/>`);
+   else g.push(`<circle cx="${ww/2-12}" cy="${-hh/2+12}" r="3.2" stroke="var(--sub)" stroke-width="1.35" opacity=".72" fill="none"/>`);
+   g.push('</g>');boxes.push(g.join(''));
+ };
+ if(full&&q.kind==='done'){
+  const labelW=narrow?72:108,labelH=narrow?36:40,rx=w/2-labelW/2-6,ry=h/2-labelH/2-5;
+  const coords=['new','A','B','HUB','C','D','E','DESK'].map((k,i)=>({k,x:mid+Math.sin(Math.PI*i/4)*rx,y:h/2-Math.cos(Math.PI*i/4)*ry}));
+  for(let i=1;i<8;i++)for(let j=i+1;j<8;j++){
+   const a=coords[i],b=coords[j];links.push(`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="var(--sub)" stroke-width="1.3" opacity=".35"/>`)
+  }
+  for(let i=1;i<8;i++){
+    const a=coords[0],b=coords[i];links.push(`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="var(--green)" stroke-width="2.5" opacity=".93"/>`);
+  }
+  for(const c of coords){
+   const t=c.k==='new'?'var(--green)':'var(--sub)';
+   boxes.push(`<rect x="${c.x-labelW/2}" y="${c.y-labelH/2}" width="${labelW}" height="${labelH}" rx="11" fill="var(--panel)" stroke="${t}" stroke-width="${c.k==='new'?2.75:1.2}"/>`,text(c.x,c.y+5,name(c.k),narrow?15:17,'label'));
+  }
+ }else{
+  for(const n of ['DESK','HUB']){
+    const x=centers[n],s=x<mid?1:-1,x1=x+s*(tw/2+5),x2=mid-s*(tw/2+5),middle=(x+mid)/2;
+    let tag='',tagColor='';
+    if(q.connected.includes(n)){
+      links.push(line(x1,ty-5,x2,ty-5,'ok',false,2.5),line(x2,ty+6,x1,ty+6,'ok',false,2.5));
+      tag='양방향';tagColor=tone.ok;
+    }else if(q.oneway&&n===q.lead){
+      links.push(line(x1,ty,x2,ty,'ok',false,2.6));tag='한 방향';tagColor=tone.ok;
+    }else if(n===q.lead){
+     if(q.kind==='hold'){
+       links.push(line(x1,ty,x2,ty,'bad',false,1.6,false),`<circle cx="${middle}" cy="${ty}" r="12" fill="var(--panel)" stroke="var(--warn)" stroke-width="1.8"/><path d="M${middle-4} ${ty-4}l8 8m0 -8l-8 8" stroke="var(--warn)" stroke-width="2" fill="none"/>`);tag='보류';tagColor=tone.bad;
+     }else{
+       const into=q.kind==='request'&&q.origin==='new';
+       links.push(line(into?x2:x1,ty,into?x1:x2,ty,'info',false,2.35));
+       tag=q.kind==='request'?(into?'가입 요청':'가입 초대'):q.kind==='approval'?'승인 확인':'명단 전달';tagColor=tone.info;
+     }
+    }else if(q.known.includes(n)){
+       links.push(line(x2,ty,x1,ty,'info'));tag='변경 공유';tagColor=tone.info;
+    }else if(q.learned){
+       links.push(line(x1,ty,x2,ty,'pending',false,1.9,false));tag='대기';tagColor=tone.pending;
+    }
+    if(tag)ink.push(text(middle,narrow?21:ty-18,tag,narrow?13.7:14.3,'edgeName',`color-mix(in srgb,${tagColor} 76%,var(--ink))`));
+  }
+  for(const [i,n] of q.cohort.entries()){
+    const x=(w/5)*(i+0.5),y=by-bh/2-6;
+    if(q.learned){
+     const a=mid+(i-2)*(narrow?17:25),b=ty+th/2+6;
+     const mutual=q.connected.includes(n),reported=q.known.includes(n);
+     links.push(line(a,b,x,y,mutual?'ok':reported?'info':'pending',mutual,mutual?2.25:1.8,reported));
+    }
+    node(n,x,by,true);
+  }
+  if(!q.learned){
+   const y=(ty+th/2+by-bh/2)/2;
+   ink.push(`<path d="M6 ${y}H${mid-85} M${mid+85} ${y}H${w-6}" stroke="var(--line)"/>`,
+       text(mid,y+4,'나머지 기존 PC 5대',narrow?13:14,'dim'));
+  }
+  for(const n of ['DESK','new','HUB'])node(n,centers[n],ty);
+ }
+ const summary=[q.title,`가입 기록 ${q.learned}대, 확인된 접속 ${q.qty}방향.`].join(' ');
+ return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${summary}" viewBox="0 0 ${w} ${h}"><defs>${['ok','info'].map(mark).join('')}</defs>${links.join('')}${boxes.join('')}${ink.join('')}</svg>`;
+}
+function controls(){
+ const $=id=>document.querySelector(id), multi=sel=>Array.from(document.querySelectorAll(sel));
+ let mode='one',origin='new',hold=false,full=false,at=0,rows=plan(mode,origin),narrow=false;
+ const fmt=x=>String(x).padStart(2,'0');
+ function legend(q,all){
+  if(all)return '<span><i class="older"></i>기존 21쌍</span><span><i></i>새로 연결한 7쌍</span><span>선 1개 = 양방향</span>';
+  if(q.kind==='hold')return '<span>명단 공유와 권한 부여를 보류합니다.</span>';
+  const parts=[];
+  if(['request','approval','roster','sync'].includes(q.kind))parts.push('<span><i class="signal"></i>가입 정보</span>');
+  if(q.qty)parts.push('<span><i></i>접속 확인</span>');
+  if(q.learned&&q.qty<14&&q.kind!=='sync')parts.push('<span><i class="wait"></i>미완료</span>');
+  if(!q.qty)parts.push('<span>실제 원격 연결 전</span>');
+  else if(q.qty===1)parts.push('<span>역방향은 다음 단계</span>');
+  else parts.push('<span>새 PC 관련 연결만 표시</span>');
+  return parts.join('');
+ }
+ function metrics(q){
+  const group=(k,b,tail)=>`<div class="metric"><span class="k">${k}</span><b>${b}<small>${tail}</small></b></div>`;
+  return group('가입 기록 반영',q.learned,' / 8대')+group('새 연결 검증',q.qty,' / 14방향')+group('남은 연결',q.waiting===null?'—':q.waiting,q.waiting===null?'':' 방향');
+ }
+ function draw(){
+  const q=rows[at];
+  narrow=$('#picture').getBoundingClientRect().width<505;
+  $('#picture').innerHTML=picture(q,narrow,full);
+  $('.legend').innerHTML=legend(q,full&&q.kind==='done');
+ }
+ function show(){
+  rows=plan(mode,origin,hold);
+  if(hold)at=1;
+  at=Math.max(0,Math.min(rows.length-1,at));
+  const q=rows[at],last=at===rows.length-1;
+  for(const k of ['mode','origin'])for(const b of multi('[data-'+k+']'))b.setAttribute('aria-pressed',b.dataset[k]===(k==='mode'?mode:origin));
+  $('[data-origin=old]').textContent=q.lead+'에서 초대';
+  const before=document.activeElement?.dataset?.step;
+  $('.rail').innerHTML=rows.map((item,i)=>`<button data-step="${i}" ${hold&&i>1?'disabled':''} title="${item.title}" aria-label="${item.id}단계 ${item.title}" aria-current="${i===at?'step':'false'}" class="${i<at?'past':''}"><span>${item.id}</span><em>${item.short}</em></button>`).join('');
+  if(before!=null&&multi('[data-step]')[before])multi('[data-step]')[before].focus({preventScroll:true});
+  $('#num').textContent=fmt(at+1)+' / '+fmt(rows.length);$('h2').textContent=q.title;$('.summary').textContent=q.desc;
+  $('.metrics').innerHTML=metrics(q);$('#prev').disabled=at===0;
+  $('#next').textContent=last?'처음으로 ↺':hold?'승인 예시 보기':at===0?'승인 단계 →':'다음 단계 →';
+  $('#context').innerHTML=last?`<button class="minor" data-action="graph">${full?'새 연결만 보기':'전체 메쉬 보기'}</button>`:
+     at===1&&!hold?`<button class="minor" data-action="hold">승인 실패 보기</button>`:hold?'<span class="hint">승인 전에는 진행할 수 없습니다.</span>':at===0?'<button class="minor" data-action="finish">완성 모습 보기</button>':'<span class="hint">양방향 한 쌍 = 2개 방향</span>';
+  draw();
+ }
+ function go(n){hold=false;at=n;full=at===rows.length-1;show()}
+ function next(){if(hold){hold=false;show();return}go(at===rows.length-1?0:at+1)}
+ document.querySelector('main').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.mode){mode=b.dataset.mode;show()}
+  else if(b.dataset.origin){origin=b.dataset.origin;go(0)}
+  else if(b.dataset.step!=null)go(Number(b.dataset.step));
+  else if(b.id==='prev')go(at-1);
+  else if(b.id==='next')next();
+  else if(b.dataset.action==='hold'){hold=!hold;show();$('#next').focus({preventScroll:true})}
+  else if(b.dataset.action==='finish')go(rows.length-1);
+  else if(b.dataset.action==='graph'){full=!full;show();$('#context button').focus({preventScroll:true})}
+ });
+ document.addEventListener('keydown',e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey)return;
+   if(e.key==='ArrowLeft'&&at>0){e.preventDefault();go(at-1)}
+   else if(e.key==='ArrowRight'&&at<rows.length-1&&!hold){e.preventDefault();next()}
+ });
+ window.addEventListener('resize',()=>{if(($('#picture').getBoundingClientRect().width<505)!==narrow)draw()});
+ show();
+}
+controls();
+</script></body></html>
